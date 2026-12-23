@@ -41,6 +41,19 @@ function sesTercihiOku(): boolean {
   }
 }
 
+
+/** Hata alan istekleri (kullanıcı mesajı + hata cevabı) geçmişe koyma; asistan onları bekleyen iş sanmasın. */
+function gecmisHazirla(mesajlar: Mesaj[]): AsistanGecmis[] {
+  const out: AsistanGecmis[] = []
+  for (let i = 0; i < mesajlar.length; i++) {
+    const m = mesajlar[i]!
+    if (m.hata) continue
+    if (m.rol === 'kullanici' && mesajlar[i + 1]?.hata) continue
+    out.push({ rol: m.rol, metin: m.metin })
+  }
+  return out.slice(-10)
+}
+
 let sayac = 0
 const yeniId = () => `m${Date.now()}-${++sayac}`
 
@@ -173,7 +186,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
       uygula.mutate(bekleyenPlan)
       return
     }
-    const gecmis: AsistanGecmis[] = mesajlar.filter((m) => !m.hata).slice(-10).map((m) => ({ rol: m.rol, metin: m.metin }))
+    const gecmis = gecmisHazirla(mesajlar)
     // Yeni komut gelince önceki onaylanmamış plan geçersiz sayılır.
     setMesajlar((l) => [
       ...l.map((x) => (x.planDurum === 'bekliyor' ? { ...x, planDurum: 'iptal' as const } : x)),
@@ -290,7 +303,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
         <>
           <div ref={listeRef} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-surface-muted/40 p-4" aria-live="polite">
             {mesajlar.length === 0 ? (
-              <div className="m-auto max-w-[300px] space-y-2 text-center text-sm text-ink-muted">
+              <div className="m-auto max-w-[300px] shrink-0 space-y-2 text-center text-sm text-ink-muted">
                 <p className="font-semibold text-ink">Ne yapmamı istersiniz?</p>
                 <p>“Yeni müvekkil aç, adı Ayşe Yılmaz, telefonu 0532… Ona bir dava dosyası aç.”</p>
                 <p>“Yıldız Lojistik’in kalan vekalet borcu ne kadar?”</p>
@@ -298,7 +311,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
             ) : null}
             {mesajlar.map((m) =>
               m.rol === 'kullanici' ? (
-                <div key={m.id} className="flex max-w-[85%] items-start gap-2 self-end rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm leading-relaxed text-white">
+                <div key={m.id} className="flex max-w-[85%] shrink-0 items-start gap-2 self-end rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm leading-relaxed text-white">
                   {m.sesli ? (
                     <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Sesle söylendi">
                       <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -308,7 +321,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                   <span className="whitespace-pre-line">{m.metin}</span>
                 </div>
               ) : (
-                <div key={m.id} className="flex max-w-[92%] flex-col self-start overflow-hidden rounded-2xl rounded-bl-md border border-border bg-white text-sm">
+                <div key={m.id} className="flex max-w-[92%] shrink-0 flex-col self-start overflow-hidden rounded-2xl rounded-bl-md border border-border bg-white text-sm">
                   <p className={`whitespace-pre-line px-3.5 py-2.5 leading-relaxed ${m.hata ? 'text-danger' : 'text-ink'}`}>{m.metin}</p>
                   {m.plan ? <PlanKarti m={m} onayla={() => uygula.mutate(m)} duzelt={() => duzelt(m)} mesgul={uygula.isPending} /> : null}
                   {m.sonuclar ? <Sonuclar sonuclar={m.sonuclar} kapat={kapat} /> : null}
@@ -316,7 +329,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               )
             )}
             {mesgul ? (
-              <div className="flex items-center gap-2 self-start text-xs text-ink-muted">
+              <div className="flex shrink-0 items-center gap-2 self-start text-xs text-ink-muted">
                 <Orb size={16} canli /> {uygula.isPending ? 'Kaydediliyor…' : 'Hazırlanıyor…'}
               </div>
             ) : null}
