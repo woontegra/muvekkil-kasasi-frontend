@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getDashboardSummary } from '../api/dashboard'
 import { getCurrentLicense } from '../api/license'
@@ -20,6 +20,7 @@ import {
 import { TopbarActionChip } from '../components/shell/TopbarActionChip'
 import { TcmbHeaderRates, TcmbHeaderRatesMobile } from '../components/kurlar/TcmbHeaderRates'
 import { PROGRAM_ICON_SRC } from '../branding'
+import { AsistanPanel, Orb } from '../components/asistan/AsistanPanel'
 
 import type { AuthUserDto } from '../types/auth'
 
@@ -57,6 +58,21 @@ export function DashboardShell(): ReactElement {
   const loc = useLocation()
   const [onayAcik, setOnayAcik] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const [asistanAcik, setAsistanAcik] = useState(false)
+
+  // Ctrl + Boşluk: Kasa Asistanı'nı aç/kapat
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && (e.code === 'Space' || e.key === ' ')) {
+        e.preventDefault()
+        setAsistanAcik((v) => !v)
+      } else if (e.key === 'Escape') {
+        setAsistanAcik(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const onayBackdropClose = useSafeBackdropClose(() => setOnayAcik(false))
 
   const summaryQuery = useQuery({
@@ -134,6 +150,16 @@ export function DashboardShell(): ReactElement {
           <TcmbHeaderRates />
 
           <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
+            <button
+              type="button"
+              onClick={() => setAsistanAcik(true)}
+              aria-label="Kasa Asistanı (Ctrl + Boşluk)"
+              title="Kasa Asistanı (Ctrl + Boşluk)"
+              className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-border bg-white text-sm font-semibold text-ink hover:bg-surface-muted lg:h-9 lg:w-auto lg:pl-1.5 lg:pr-3.5"
+            >
+              <Orb size={26} />
+              <span className="hidden lg:inline">Asistan</span>
+            </button>
             {hasBadge ? (
               <>
                 <TopbarActionChip
@@ -320,6 +346,7 @@ export function DashboardShell(): ReactElement {
           <PageTransition />
         </main>
       </div>
+      <AsistanPanel acik={asistanAcik} kapat={() => setAsistanAcik(false)} />
     </div>
   )
 }

@@ -1,0 +1,402 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { motion, useReducedMotion } from 'framer-motion'
+import type { ReactElement } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ASISTAN_DURUM_QUERY_KEY,
+  asistanOnizle,
+  asistanUygula,
+  getAsistanDurum,
+  setAsistanAktif,
+  type AsistanGecmis,
+  type AsistanPlan,
+  type AsistanSonuc
+} from '../../api/asistan'
+import { APP_BASE } from '../../config/appPaths'
+import { dinlemeBaslat, sesTanimaVarMi, sesliOku, sesliOkumayiDurdur, type DinlemeOturumu } from '../../lib/asistanSes'
+
+const ORB_BG =
+  'radial-gradient(circle at 34% 28%, #FFFFFF 0%, #B9E3FF 16%, #4A8FE8 42%, #1769E0 62%, #0E3F86 86%)'
+
+type Mesaj = {
+  id: string
+  rol: 'kullanici' | 'asistan'
+  metin: string
+  sesli?: boolean
+  plan?: AsistanPlan
+  planDurum?: 'bekliyor' | 'onaylandi' | 'iptal'
+  sonuclar?: AsistanSonuc[]
+  hata?: boolean
+}
+
+const ONAY_KELIMELERI = /^(onayla|onaylıyorum|onayliyorum|evet|tamam|kaydet|onay)\b/i
+const SES_TERCIH_ANAHTARI = 'asistan-sesli-yanit'
+
+function sesTercihiOku(): boolean {
+  try {
+    return localStorage.getItem(SES_TERCIH_ANAHTARI) !== '0'
+  } catch {
+    return true
+  }
+}
+
+let sayac = 0
+const yeniId = () => `m${Date.now()}-${++sayac}`
+
+function hataMesaji(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Asistan şu an yanıt veremiyor.'
+}
+
+export function Orb({ size, canli }: { size: number; canli?: boolean }): ReactElement {
+  const azHareket = useReducedMotion()
+  return (
+    <motion.span
+      aria-hidden
+      className="inline-block shrink-0 rounded-full"
+      style={{ width: size, height: size, background: ORB_BG, boxShadow: canli ? '0 0 18px 4px rgba(42,122,227,.4)' : undefined }}
+      animate={canli && !azHareket ? { scale: [1, 1.08, 1] } : undefined}
+      transition={canli && !azHareket ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
+    />
+  )
+}
+
+export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void }): ReactElement | null {
+  const queryClient = useQueryClient()
+  const durumQ = useQuery({ queryKey: ASISTAN_DURUM_QUERY_KEY, queryFn: getAsistanDurum, enabled: acik })
+  const [mesajlar, setMesajlar] = useState<Mesaj[]>([])
+  const [girdi, setGirdi] = useState('')
+  const [dinliyor, setDinliyor] = useState(false)
+  const [sesliYanit, setSesliYanit] = useState(sesTercihiOku)
+  const [sesHata, setSesHata] = useState<string | null>(null)
+  const oturum = useRef<DinlemeOturumu | null>(null)
+  const listeRef = useRef<HTMLDivElement>(null)
+  const girdiRef = useRef<HTMLInputElement>(null)
+  const sesVar = sesTanimaVarMi()
+
+  useEffect(() => {
+    listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight, behavior: 'smooth' })
+  }, [mesajlar])
+
+  useEffect(() => {
+    if (acik) setTimeout(() => girdiRef.current?.focus(), 50)
+    else {
+      oturum.current?.iptal()
+      sesliOkumayiDurdur()
+    }
+  }, [acik])
+
+  const konus = (metin: string) => {
+    if (sesliYanit) sesliOku(metin)
+  }
+
+  const aktifEt = useMutation({
+    mutationFn: () => setAsistanAktif(true),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
+  })
+
+  const bekleyenPlan = [...mesajlar].reverse().find((m) => m.plan && m.planDurum === 'bekliyor')
+
+  const uygula = useMutation({
+    mutationFn: (m: Mesaj) => asistanUygula(m.plan!.id),
+    onMutate: (m) => setMesajlar((l) => l.map((x) => (x.id === m.id ? { ...x, planDurum: 'onaylandi' } : x))),
+    onSuccess: (r) => {
+      setMesajlar((l) => [...l, { id: yeniId(), rol: 'asistan', metin: r.cevap, sonuclar: r.sonuclar }])
+      konus(r.cevap)
+      void queryClient.invalidateQueries()
+    },
+    onError: (e, m) => {
+      setMesajlar((l) => [
+        ...l.map((x) => (x.id === m.id ? { ...x, planDurum: 'iptal' as const } : x)),
+        { id: yeniId(), rol: 'asistan', metin: hataMesaji(e), hata: true }
+      ])
+    }
+  })
+
+  const gonder = useMutation({
+    mutationFn: (a: { metin: string; sesli: boolean; gecmis: AsistanGecmis[] }) =>
+      asistanOnizle({ mesaj: a.metin, gecmis: a.gecmis, sesli: a.sesli }),
+    onSuccess: (r) => {
+      setMesajlar((l) => [
+        ...l,
+        { id: yeniId(), rol: 'asistan', metin: r.cevap, plan: r.plan ?? undefined, planDurum: r.plan ? 'bekliyor' : undefined }
+      ])
+      konus(r.plan ? `${r.cevap} ${r.plan.adimlar.length} işlem hazır.` : r.cevap)
+      void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
+    },
+    onError: (e) => setMesajlar((l) => [...l, { id: yeniId(), rol: 'asistan', metin: hataMesaji(e), hata: true }])
+  })
+
+  const mesajGonder = (metin: string, sesli: boolean) => {
+    const t = metin.trim()
+    if (!t || gonder.isPending || uygula.isPending) return
+    setGirdi('')
+    // Bekleyen plan varken "onayla / evet" denirse doğrudan kaydet.
+    if (bekleyenPlan && ONAY_KELIMELERI.test(t)) {
+      setMesajlar((l) => [...l, { id: yeniId(), rol: 'kullanici', metin: t, sesli }])
+      uygula.mutate(bekleyenPlan)
+      return
+    }
+    const gecmis: AsistanGecmis[] = mesajlar.filter((m) => !m.hata).slice(-10).map((m) => ({ rol: m.rol, metin: m.metin }))
+    // Yeni komut gelince önceki onaylanmamış plan geçersiz sayılır.
+    setMesajlar((l) => [
+      ...l.map((x) => (x.planDurum === 'bekliyor' ? { ...x, planDurum: 'iptal' as const } : x)),
+      { id: yeniId(), rol: 'kullanici', metin: t, sesli }
+    ])
+    gonder.mutate({ metin: t, sesli, gecmis })
+  }
+
+  const mikrofon = () => {
+    setSesHata(null)
+    if (dinliyor) {
+      oturum.current?.durdur()
+      return
+    }
+    sesliOkumayiDurdur()
+    const o = dinlemeBaslat({
+      araMetin: (m) => setGirdi(m),
+      bitti: (m) => {
+        setDinliyor(false)
+        oturum.current = null
+        if (m.trim()) mesajGonder(m, true)
+      },
+      hata: (msg) => setSesHata(msg)
+    })
+    if (o) {
+      oturum.current = o
+      setDinliyor(true)
+    }
+  }
+
+  const sesliYanitDegistir = () => {
+    const yeni = !sesliYanit
+    setSesliYanit(yeni)
+    if (!yeni) sesliOkumayiDurdur()
+    try {
+      localStorage.setItem(SES_TERCIH_ANAHTARI, yeni ? '1' : '0')
+    } catch {
+      /* yok say */
+    }
+  }
+
+  const duzelt = (m: Mesaj) => {
+    setMesajlar((l) => l.map((x) => (x.id === m.id ? { ...x, planDurum: 'iptal' } : x)))
+    setGirdi('')
+    girdiRef.current?.focus()
+  }
+
+  if (!acik) return null
+  const d = durumQ.data
+  const mesgul = gonder.isPending || uygula.isPending
+
+  return (
+    <aside
+      aria-label="Kasa Asistanı"
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-border bg-white shadow-2xl"
+    >
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <Orb size={34} canli={mesgul || dinliyor} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-bold text-ink">Kasa Asistanı</p>
+          <p className="text-xs text-ink-muted">{dinliyor ? 'Dinliyorum…' : mesgul ? 'Düşünüyorum…' : 'Yazın ya da konuşun'}</p>
+        </div>
+        <button
+          type="button"
+          onClick={sesliYanitDegistir}
+          aria-label={sesliYanit ? 'Sesli yanıtı kapat' : 'Sesli yanıtı aç'}
+          aria-pressed={sesliYanit}
+          className={`flex h-10 w-10 items-center justify-center rounded-lg border ${sesliYanit ? 'border-primary/30 text-primary' : 'border-border text-ink-muted'}`}
+        >
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M11 5L6 9H2v6h4l5 4z" />
+            {sesliYanit ? <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /> : <path d="M22 9l-6 6M16 9l6 6" />}
+          </svg>
+        </button>
+        <button type="button" onClick={kapat} aria-label="Asistanı kapat" className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted">
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      {durumQ.isLoading ? (
+        <p className="p-6 text-sm text-ink-muted">Yükleniyor…</p>
+      ) : !d ? (
+        <p className="p-6 text-sm text-danger">{hataMesaji(durumQ.error)}</p>
+      ) : !d.yapilandirildi ? (
+        <p className="p-6 text-sm text-ink-muted">Asistan şu an kullanılamıyor.</p>
+      ) : !d.aktif ? (
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
+          <div className="flex justify-center py-4">
+            <Orb size={72} canli />
+          </div>
+          <h2 className="text-center text-lg font-bold text-ink">Kasa Asistanı’nı açın</h2>
+          <p className="text-center text-sm text-ink-muted">
+            “Mehmet Kaya adına müvekkil aç, icra dosyası aç, 10.000 TL avans aldım” gibi komutları yazarak veya söyleyerek verin; asistan
+            hazırlasın, siz onaylayın.
+          </p>
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">{d.kvkkMetni}</div>
+          {d.ayarlayabilir ? (
+            <button
+              type="button"
+              disabled={aktifEt.isPending}
+              onClick={() => aktifEt.mutate()}
+              className="h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {aktifEt.isPending ? 'Açılıyor…' : 'Okudum, asistanı aç'}
+            </button>
+          ) : (
+            <p className="text-center text-sm font-semibold text-ink">Asistanı büro sahibi açabilir.</p>
+          )}
+          {aktifEt.isError ? <p className="text-center text-xs text-danger">{hataMesaji(aktifEt.error)}</p> : null}
+        </div>
+      ) : (
+        <>
+          <div ref={listeRef} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-surface-muted/40 p-4" aria-live="polite">
+            {mesajlar.length === 0 ? (
+              <div className="m-auto max-w-[300px] space-y-2 text-center text-sm text-ink-muted">
+                <p className="font-semibold text-ink">Ne yapmamı istersiniz?</p>
+                <p>“Yeni müvekkil aç, adı Ayşe Yılmaz, telefonu 0532… Ona bir dava dosyası aç.”</p>
+                <p>“Yıldız Lojistik’in kalan vekalet borcu ne kadar?”</p>
+              </div>
+            ) : null}
+            {mesajlar.map((m) =>
+              m.rol === 'kullanici' ? (
+                <div key={m.id} className="flex max-w-[85%] items-start gap-2 self-end rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm leading-relaxed text-white">
+                  {m.sesli ? (
+                    <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Sesle söylendi">
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                    </svg>
+                  ) : null}
+                  <span className="whitespace-pre-line">{m.metin}</span>
+                </div>
+              ) : (
+                <div key={m.id} className="flex max-w-[92%] flex-col self-start overflow-hidden rounded-2xl rounded-bl-md border border-border bg-white text-sm">
+                  <p className={`whitespace-pre-line px-3.5 py-2.5 leading-relaxed ${m.hata ? 'text-danger' : 'text-ink'}`}>{m.metin}</p>
+                  {m.plan ? <PlanKarti m={m} onayla={() => uygula.mutate(m)} duzelt={() => duzelt(m)} mesgul={uygula.isPending} /> : null}
+                  {m.sonuclar ? <Sonuclar sonuclar={m.sonuclar} kapat={kapat} /> : null}
+                </div>
+              )
+            )}
+            {mesgul ? (
+              <div className="flex items-center gap-2 self-start text-xs text-ink-muted">
+                <Orb size={16} canli /> {uygula.isPending ? 'Kaydediliyor…' : 'Hazırlanıyor…'}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="space-y-2 border-t border-border p-3">
+            {sesHata ? <p className="text-xs text-danger">{sesHata}</p> : null}
+            <form
+              className="flex items-center gap-2 rounded-xl border border-border px-2 py-1.5 focus-within:border-primary"
+              onSubmit={(e) => {
+                e.preventDefault()
+                mesajGonder(girdi, false)
+              }}
+            >
+              <label htmlFor="asistan-girdi" className="sr-only">
+                Asistana yazın
+              </label>
+              <input
+                id="asistan-girdi"
+                ref={girdiRef}
+                value={girdi}
+                onChange={(e) => setGirdi(e.target.value)}
+                placeholder={dinliyor ? 'Dinliyorum…' : 'Yazın ya da konuşun…'}
+                maxLength={2000}
+                className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm text-ink outline-none"
+              />
+              {sesVar ? (
+                <button
+                  type="button"
+                  onClick={mikrofon}
+                  aria-label={dinliyor ? 'Dinlemeyi bitir' : 'Konuşarak söyle'}
+                  aria-pressed={dinliyor}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-white"
+                  style={{ background: dinliyor ? '#D64045' : ORB_BG }}
+                >
+                  {dinliyor ? (
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  ) : (
+                    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                    </svg>
+                  )}
+                </button>
+              ) : null}
+              <button type="submit" disabled={!girdi.trim() || mesgul} aria-label="Gönder" className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-white disabled:opacity-40">
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </form>
+            <p className="text-center text-[11px] text-ink-muted">
+              Asistan hiçbir kaydı onayınız olmadan yapmaz · Bu ay {d.buAy}/{d.limit}
+            </p>
+          </div>
+        </>
+      )}
+    </aside>
+  )
+}
+
+function PlanKarti({ m, onayla, duzelt, mesgul }: { m: Mesaj; onayla: () => void; duzelt: () => void; mesgul: boolean }): ReactElement {
+  return (
+    <div className="border-t border-border">
+      <ul className="divide-y divide-border/70 px-3.5">
+        {m.plan!.adimlar.map((a, i) => (
+          <li key={i} className="py-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{a.baslik}</p>
+            {a.satirlar.map((s, j) => (
+              <p key={j} className={j === 0 ? 'font-semibold text-ink' : 'text-xs text-ink-muted'}>
+                {s}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {m.planDurum === 'bekliyor' ? (
+        <div className="flex gap-2 p-3">
+          <button type="button" onClick={duzelt} disabled={mesgul} className="h-10 flex-1 rounded-lg border border-border bg-white text-sm font-semibold text-ink">
+            Düzelt
+          </button>
+          <button type="button" onClick={onayla} disabled={mesgul} className="h-10 flex-[1.4] rounded-lg bg-primary text-sm font-bold text-white disabled:opacity-60">
+            Onayla ve kaydet
+          </button>
+        </div>
+      ) : (
+        <p className="px-3.5 pb-2.5 text-xs font-semibold text-ink-muted">
+          {m.planDurum === 'onaylandi' ? 'Onaylandı' : 'Vazgeçildi — değişikliği yazın veya söyleyin.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Sonuclar({ sonuclar, kapat }: { sonuclar: AsistanSonuc[]; kapat: () => void }): ReactElement {
+  const muvekkil = sonuclar.find((s) => s.durum === 'TAMAM' && s.muvekkilId)
+  const dosya = sonuclar.find((s) => s.durum === 'TAMAM' && s.dosyaId && s.muvekkilId)
+  return (
+    <div className="space-y-1 border-t border-border px-3.5 py-2.5">
+      {sonuclar.map((s, i) => (
+        <p key={i} className={`text-xs ${s.durum === 'TAMAM' ? 'text-emerald-700' : s.durum === 'HATA' ? 'text-danger' : 'text-ink-muted'}`}>
+          {s.durum === 'TAMAM' ? '✓' : s.durum === 'HATA' ? '✕' : '–'} {s.baslik}
+          {s.mesaj ? ` — ${s.mesaj}` : ''}
+        </p>
+      ))}
+      {dosya ? (
+        <Link to={`${APP_BASE}/muvekkil/${dosya.muvekkilId}/dosya/${dosya.dosyaId}`} onClick={kapat} className="inline-block pt-1 text-xs font-semibold text-primary hover:underline">
+          Dosyaya git →
+        </Link>
+      ) : muvekkil ? (
+        <Link to={`${APP_BASE}/muvekkil/${muvekkil.muvekkilId}`} onClick={kapat} className="inline-block pt-1 text-xs font-semibold text-primary hover:underline">
+          Müvekkil kartına git →
+        </Link>
+      ) : null}
+    </div>
+  )
+}
