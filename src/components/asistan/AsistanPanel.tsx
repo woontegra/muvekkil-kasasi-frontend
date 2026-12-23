@@ -48,16 +48,52 @@ function hataMesaji(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Asistan şu an yanıt veremiyor.'
 }
 
+/**
+ * Yapay zekâ küresi: dönen renkli ışık halkası + parlayan çekirdek + nefes alan ışıma.
+ * "Hareketi azalt" ayarı açıksa durağan çizilir.
+ */
 export function Orb({ size, canli }: { size: number; canli?: boolean }): ReactElement {
   const azHareket = useReducedMotion()
+  const hareket = !azHareket
+  const hiz = canli ? 2.2 : 5
   return (
-    <motion.span
-      aria-hidden
-      className="inline-block shrink-0 rounded-full"
-      style={{ width: size, height: size, background: ORB_BG, boxShadow: canli ? '0 0 18px 4px rgba(42,122,227,.4)' : undefined }}
-      animate={canli && !azHareket ? { scale: [1, 1.08, 1] } : undefined}
-      transition={canli && !azHareket ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
-    />
+    <span aria-hidden className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+      {/* dışa saçılan ışık */}
+      <motion.span
+        className="absolute rounded-full"
+        style={{
+          inset: -size * 0.28,
+          background: 'conic-gradient(from 0deg, #22d3ee, #6366f1, #a855f7, #3b82f6, #22d3ee)',
+          filter: `blur(${Math.max(4, size * 0.28)}px)`,
+          opacity: canli ? 0.75 : 0.45
+        }}
+        animate={hareket ? { rotate: 360, scale: canli ? [1, 1.15, 1] : [1, 1.06, 1] } : undefined}
+        transition={hareket ? { rotate: { duration: hiz, repeat: Infinity, ease: 'linear' }, scale: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' } } : undefined}
+      />
+      {/* dönen renk halkası */}
+      <motion.span
+        className="absolute inset-0 rounded-full"
+        style={{ background: 'conic-gradient(from 90deg, #22d3ee, #3b82f6, #8b5cf6, #ec4899, #22d3ee)' }}
+        animate={hareket ? { rotate: -360 } : undefined}
+        transition={hareket ? { duration: hiz * 1.4, repeat: Infinity, ease: 'linear' } : undefined}
+      />
+      {/* çekirdek */}
+      <span
+        className="absolute rounded-full"
+        style={{
+          inset: Math.max(2, size * 0.1),
+          background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #c7e7ff 18%, #4f8ff7 48%, #1e3a8a 100%)',
+          boxShadow: 'inset 0 0 ' + Math.max(3, size * 0.18) + 'px rgba(255,255,255,.55)'
+        }}
+      />
+      {/* parıltı */}
+      <motion.span
+        className="absolute rounded-full bg-white"
+        style={{ width: size * 0.22, height: size * 0.22, top: size * 0.2, left: size * 0.24, filter: `blur(${Math.max(1, size * 0.05)}px)` }}
+        animate={hareket ? { opacity: [0.9, 0.4, 0.9] } : undefined}
+        transition={hareket ? { duration: 2.4, repeat: Infinity, ease: 'easeInOut' } : undefined}
+      />
+    </span>
   )
 }
 
