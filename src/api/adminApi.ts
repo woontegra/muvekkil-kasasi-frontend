@@ -504,3 +504,51 @@ export async function adminWhatsAppPaketTalepReddetRequest(
     }
   )
 }
+
+// ---------------------------------------------------------------- Kasa Asistanı kredi paket talepleri
+
+export type AdminAsistanPaketTalepRow = {
+  id: string
+  tenantId: string
+  packageId: string
+  krediAdedi: number
+  fiyatTL: number
+  paymentReference: string
+  durum: 'BEKLIYOR' | 'ONAYLANDI' | 'REDDEDILDI' | 'IPTAL'
+  adminNotu: string | null
+  createdAt: string
+  approvedAt: string | null
+  buroAdi: string
+  musteriNo: string | null
+}
+
+export async function adminAsistanPaketTalepleriRequest(opts?: {
+  durum?: string
+  limit?: number
+}): Promise<{ ok: true; total: number; items: AdminAsistanPaketTalepRow[] }> {
+  const sp = new URLSearchParams()
+  if (opts?.durum) sp.set('durum', opts.durum)
+  if (opts?.limit != null) sp.set('limit', String(opts.limit))
+  const q = sp.toString()
+  return adminApiFetch(`/api/v1/admin/asistan-paket-talepleri${q ? `?${q}` : ''}`)
+}
+
+export async function adminAsistanPaketTalepOnaylaRequest(talepId: string): Promise<{
+  ok: true
+  talep: AdminAsistanPaketTalepRow
+  credit: { oncekiBakiye: number; sonrakiBakiye: number; alreadyApplied: boolean }
+}> {
+  return adminApiFetch(`/api/v1/admin/asistan-paket-talepleri/${encodeURIComponent(talepId)}/onayla`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}
+
+export async function adminAsistanPaketTalepReddetRequest(
+  talepId: string
+): Promise<{ ok: true; talep: AdminAsistanPaketTalepRow }> {
+  return adminApiFetch(`/api/v1/admin/asistan-paket-talepleri/${encodeURIComponent(talepId)}/reddet`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}

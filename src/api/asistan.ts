@@ -3,8 +3,10 @@ import { apiFetch } from './client'
 export type AsistanDurum = {
   ok: true
   aktif: boolean
-  buAy: number
-  limit: number
+  kalanKredi: number
+  komutKredi: number
+  belgeKredi: number
+  yillikUcretsizKredi: number
   kvkkMetni: string
   yapilandirildi: boolean
   ayarlayabilir: boolean
@@ -13,7 +15,7 @@ export type AsistanDurum = {
 export type AsistanPlanAdimi = { tur: string; baslik: string; satirlar: string[] }
 export type AsistanPlan = { id: string; adimlar: AsistanPlanAdimi[] }
 export type AsistanGecmis = { rol: 'kullanici' | 'asistan'; metin: string }
-export type AsistanOnizleYanit = { ok: true; cevap: string; plan: AsistanPlan | null }
+export type AsistanOnizleYanit = { ok: true; cevap: string; plan: AsistanPlan | null; kalanKredi: number }
 export type AsistanSonuc = {
   baslik: string
   durum: 'TAMAM' | 'HATA' | 'YAPILMADI'
@@ -47,4 +49,50 @@ export function asistanOnizle(body: {
 
 export function asistanUygula(planId: string): Promise<AsistanUygulaYanit> {
   return apiFetch('/api/v1/asistan/uygula', { method: 'POST', body: JSON.stringify({ planId }) })
+}
+
+// ---------------------------------------------------------------- kredi
+
+export type AsistanKrediPaketi = { id: string; krediAdedi: number; label: string; fiyatTL: number; aktif: boolean }
+
+export type AsistanPaketTalebi = {
+  id: string
+  tenantId: string
+  packageId: string
+  krediAdedi: number
+  fiyatTL: number
+  paymentReference: string
+  durum: 'BEKLIYOR' | 'ONAYLANDI' | 'REDDEDILDI' | 'IPTAL'
+  adminNotu: string | null
+  createdAt: string
+  approvedAt: string | null
+}
+
+export type AsistanKrediOzet = {
+  ok: true
+  bakiye: number
+  dusukBakiye: boolean
+  yillikUcretsizKredi: number
+  komutKredi: number
+  belgeKredi: number
+  paketler: AsistanKrediPaketi[]
+  bekleyenPackageIds: string[]
+  satinAlabilir: boolean
+}
+
+export const ASISTAN_KREDI_QUERY_KEY = ['asistan-kredi'] as const
+export const ASISTAN_KREDI_TALEP_QUERY_KEY = ['asistan-kredi-talepleri'] as const
+
+export function getAsistanKredi(): Promise<AsistanKrediOzet> {
+  return apiFetch('/api/v1/asistan/kredi')
+}
+
+export function listAsistanKrediTalepleri(): Promise<{ ok: true; items: AsistanPaketTalebi[] }> {
+  return apiFetch('/api/v1/asistan/kredi/talepler')
+}
+
+export function createAsistanKrediTalebi(
+  packageId: string
+): Promise<{ ok: true; talep: AsistanPaketTalebi; alreadyExists: boolean; message: string }> {
+  return apiFetch('/api/v1/asistan/kredi/talepler', { method: 'POST', body: JSON.stringify({ packageId }) })
 }

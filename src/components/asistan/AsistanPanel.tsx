@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   ASISTAN_DURUM_QUERY_KEY,
@@ -15,6 +16,8 @@ import {
 } from '../../api/asistan'
 import { APP_BASE } from '../../config/appPaths'
 import { belgeHazirla, type AsistanEk } from '../../lib/asistanBelge'
+import { ApiError } from '../../api/client'
+import { AsistanKrediModal } from './AsistanKrediModal'
 import { dinlemeBaslat, sesTanimaVarMi, sesliOku, sesliOkumayiDurdur, type DinlemeOturumu } from '../../lib/asistanSes'
 
 const ORB_BG =
@@ -30,6 +33,7 @@ type Mesaj = {
   planDurum?: 'bekliyor' | 'onaylandi' | 'iptal'
   sonuclar?: AsistanSonuc[]
   hata?: boolean
+  krediBitti?: boolean
 }
 
 const ONAY_KELIMELERI = /^(onayla|onaylıyorum|onayliyorum|evet|tamam|kaydet|onay)\b/i
@@ -72,6 +76,10 @@ function gecmisHazirla(mesajlar: Mesaj[]): AsistanGecmis[] {
 
 let sayac = 0
 const yeniId = () => `m${Date.now()}-${++sayac}`
+
+function krediBittiMi(e: unknown): boolean {
+  return e instanceof ApiError && e.code === 'ASISTAN_KREDI_YETERSIZ'
+}
 
 function hataMesaji(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Asistan şu an yanıt veremiyor.'
@@ -136,6 +144,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   const [sesHata, setSesHata] = useState<string | null>(null)
   const [ek, setEk] = useState<AsistanEk | null>(null)
   const [surukleniyor, setSurukleniyor] = useState(false)
+  const [krediModal, setKrediModal] = useState(false)
   const dosyaRef = useRef<HTMLInputElement>(null)
   const oturum = useRef<DinlemeOturumu | null>(null)
   const listeRef = useRef<HTMLDivElement>(null)
@@ -192,7 +201,10 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
       konus(r.plan ? `${r.cevap} ${r.plan.adimlar.length} işlem hazır.` : r.cevap)
       void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
     },
-    onError: (e) => setMesajlar((l) => [...l, { id: yeniId(), rol: 'asistan', metin: hataMesaji(e), hata: true }])
+    onError: (e) => {
+      setMesajlar((l) => [...l, { id: yeniId(), rol: 'asistan', metin: hataMesaji(e), hata: true, krediBitti: krediBittiMi(e) }])
+      if (krediBittiMi(e)) void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
+    }
   })
 
   const mesajGonder = (metin: string, sesli: boolean) => {
@@ -379,6 +391,13 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               ) : (
                 <div key={m.id} className="flex max-w-[92%] shrink-0 flex-col self-start overflow-hidden rounded-2xl rounded-bl-md border border-border bg-white text-sm">
                   <p className={`whitespace-pre-line px-3.5 py-2.5 leading-relaxed ${m.hata ? 'text-danger' : 'text-ink'}`}>{m.metin}</p>
+                  {m.krediBitti ? (
+                    <div className="border-t border-border px-3.5 py-2.5">
+                      <button type="button" onClick={() => setKrediModal(true)} className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white">
+                        Kredi satın al
+                      </button>
+                    </div>
+                  ) : null}
                   {m.plan ? <PlanKarti m={m} onayla={() => uygula.mutate(m)} duzelt={() => duzelt(m)} mesgul={uygula.isPending} /> : null}
                   {m.sonuclar ? <Sonuclar sonuclar={m.sonuclar} kapat={kapat} /> : null}
                 </div>
@@ -476,11 +495,17 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               </button>
             </form>
             <p className="text-center text-[11px] text-ink-muted">
-              Asistan hiçbir kaydı onayınız olmadan yapmaz · Bu ay {d.buAy}/{d.limit}
+              Asistan hiçbir kaydı onayınız olmadan yapmaz ·{' '}
+              <span className={d.kalanKredi <= 20 ? 'font-semibold text-danger' : ''}>Kalan kredi: {d.kalanKredi.toLocaleString('tr-TR')}</span>{' '}
+              ·{' '}
+              <button type="button" onClick={() => setKrediModal(true)} className="font-semibold text-primary hover:underline">
+                Kredi al
+              </button>
             </p>
           </div>
         </>
       )}
+      {createPortal(<AsistanKrediModal acik={krediModal} kapat={() => setKrediModal(false)} />, document.body)}
     </aside>
   )
 }
