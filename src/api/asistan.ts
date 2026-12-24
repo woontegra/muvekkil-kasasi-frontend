@@ -37,6 +37,7 @@ export function asistanOnizle(body: {
   mesaj: string
   gecmis: AsistanGecmis[]
   sesli: boolean
+  ek?: { mediaType: string; veri: string } | null
 }): Promise<AsistanOnizleYanit> {
   return apiFetch('/api/v1/asistan/onizle', {
     method: 'POST',

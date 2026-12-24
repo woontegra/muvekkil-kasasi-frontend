@@ -14,6 +14,7 @@ import {
   type AsistanSonuc
 } from '../../api/asistan'
 import { APP_BASE } from '../../config/appPaths'
+import { belgeHazirla, type AsistanEk } from '../../lib/asistanBelge'
 import { dinlemeBaslat, sesTanimaVarMi, sesliOku, sesliOkumayiDurdur, type DinlemeOturumu } from '../../lib/asistanSes'
 
 const ORB_BG =
@@ -24,6 +25,7 @@ type Mesaj = {
   rol: 'kullanici' | 'asistan'
   metin: string
   sesli?: boolean
+  belgeAdi?: string
   plan?: AsistanPlan
   planDurum?: 'bekliyor' | 'onaylandi' | 'iptal'
   sonuclar?: AsistanSonuc[]
@@ -118,6 +120,9 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   const [dinliyor, setDinliyor] = useState(false)
   const [sesliYanit, setSesliYanit] = useState(sesTercihiOku)
   const [sesHata, setSesHata] = useState<string | null>(null)
+  const [ek, setEk] = useState<AsistanEk | null>(null)
+  const [surukleniyor, setSurukleniyor] = useState(false)
+  const dosyaRef = useRef<HTMLInputElement>(null)
   const oturum = useRef<DinlemeOturumu | null>(null)
   const listeRef = useRef<HTMLDivElement>(null)
   const girdiRef = useRef<HTMLInputElement>(null)
@@ -163,8 +168,8 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   })
 
   const gonder = useMutation({
-    mutationFn: (a: { metin: string; sesli: boolean; gecmis: AsistanGecmis[] }) =>
-      asistanOnizle({ mesaj: a.metin, gecmis: a.gecmis, sesli: a.sesli }),
+    mutationFn: (a: { metin: string; sesli: boolean; gecmis: AsistanGecmis[]; ek: AsistanEk | null }) =>
+      asistanOnizle({ mesaj: a.metin, gecmis: a.gecmis, sesli: a.sesli, ek: a.ek ? { mediaType: a.ek.mediaType, veri: a.ek.veri } : null }),
     onSuccess: (r) => {
       setMesajlar((l) => [
         ...l,
@@ -177,11 +182,13 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   })
 
   const mesajGonder = (metin: string, sesli: boolean) => {
-    const t = metin.trim()
+    const gonderilecekEk = ek
+    const t = metin.trim() || (gonderilecekEk ? 'Bu belgeyi oku ve kaydını hazırla.' : '')
     if (!t || gonder.isPending || uygula.isPending) return
     setGirdi('')
+    setEk(null)
     // Bekleyen plan varken "onayla / evet" denirse doğrudan kaydet.
-    if (bekleyenPlan && ONAY_KELIMELERI.test(t)) {
+    if (bekleyenPlan && !gonderilecekEk && ONAY_KELIMELERI.test(t)) {
       setMesajlar((l) => [...l, { id: yeniId(), rol: 'kullanici', metin: t, sesli }])
       uygula.mutate(bekleyenPlan)
       return
@@ -190,9 +197,9 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
     // Yeni komut gelince önceki onaylanmamış plan geçersiz sayılır.
     setMesajlar((l) => [
       ...l.map((x) => (x.planDurum === 'bekliyor' ? { ...x, planDurum: 'iptal' as const } : x)),
-      { id: yeniId(), rol: 'kullanici', metin: t, sesli }
+      { id: yeniId(), rol: 'kullanici', metin: t, sesli, belgeAdi: gonderilecekEk?.ad }
     ])
-    gonder.mutate({ metin: t, sesli, gecmis })
+    gonder.mutate({ metin: t, sesli, gecmis, ek: gonderilecekEk })
   }
 
   const mikrofon = () => {
@@ -228,6 +235,17 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
     }
   }
 
+  const belgeSec = async (f: File | null | undefined) => {
+    if (!f) return
+    setSesHata(null)
+    try {
+      setEk(await belgeHazirla(f))
+      girdiRef.current?.focus()
+    } catch (e) {
+      setSesHata(hataMesaji(e))
+    }
+  }
+
   const duzelt = (m: Mesaj) => {
     setMesajlar((l) => l.map((x) => (x.id === m.id ? { ...x, planDurum: 'iptal' } : x)))
     setGirdi('')
@@ -241,7 +259,27 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   return (
     <aside
       aria-label="Kasa Asistanı"
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-border bg-white shadow-2xl"
+      className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l bg-white shadow-2xl ${surukleniyor ? 'border-primary ring-4 ring-primary/20' : 'border-border'}`}
+      onDragOver={(e) => {
+        if (d?.aktif && e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setSurukleniyor(true)
+        }
+      }}
+      onDragLeave={() => setSurukleniyor(false)}
+      onDrop={(e) => {
+        if (!d?.aktif) return
+        e.preventDefault()
+        setSurukleniyor(false)
+        void belgeSec(e.dataTransfer.files?.[0])
+      }}
+      onPaste={(e) => {
+        const f = Array.from(e.clipboardData?.files ?? []).find((x) => x.type.startsWith('image/') || x.type === 'application/pdf')
+        if (f && d?.aktif) {
+          e.preventDefault()
+          void belgeSec(f)
+        }
+      }}
     >
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
         <Orb size={34} canli={mesgul || dinliyor} />
@@ -307,6 +345,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                 <p className="font-semibold text-ink">Ne yapmamı istersiniz?</p>
                 <p>“Yeni müvekkil aç, adı Ayşe Yılmaz, telefonu 0532… Ona bir dava dosyası aç.”</p>
                 <p>“Yıldız Lojistik’in kalan vekalet borcu ne kadar?”</p>
+                <p>Fiş, makbuz veya dekontu ataşla ekleyin ya da buraya sürükleyin.</p>
               </div>
             ) : null}
             {mesajlar.map((m) =>
@@ -318,7 +357,10 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
                     </svg>
                   ) : null}
-                  <span className="whitespace-pre-line">{m.metin}</span>
+                  <span className="whitespace-pre-line">
+                    {m.belgeAdi ? <span className="mb-1 block text-xs font-semibold opacity-90">Belge: {m.belgeAdi}</span> : null}
+                    {m.metin}
+                  </span>
                 </div>
               ) : (
                 <div key={m.id} className="flex max-w-[92%] shrink-0 flex-col self-start overflow-hidden rounded-2xl rounded-bl-md border border-border bg-white text-sm">
@@ -337,6 +379,21 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
 
           <div className="space-y-2 border-t border-border p-3">
             {sesHata ? <p className="text-xs text-danger">{sesHata}</p> : null}
+            {ek ? (
+              <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/60 p-2">
+                {ek.onizleme ? (
+                  <img src={ek.onizleme} alt="" className="h-10 w-10 rounded object-cover" />
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded bg-white text-[10px] font-bold text-danger">PDF</span>
+                )}
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">{ek.ad}</span>
+                <button type="button" onClick={() => setEk(null)} aria-label="Belgeyi kaldır" className="flex h-8 w-8 items-center justify-center rounded text-ink-muted hover:bg-white">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+            ) : null}
             <form
               className="flex items-center gap-2 rounded-xl border border-border px-2 py-1.5 focus-within:border-primary"
               onSubmit={(e) => {
@@ -344,6 +401,27 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                 mesajGonder(girdi, false)
               }}
             >
+              <input
+                ref={dosyaRef}
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  void belgeSec(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => dosyaRef.current?.click()}
+                aria-label="Fiş, makbuz veya dekont ekle"
+                title="Fiş, makbuz veya dekont ekle (sürükleyip bırakabilir veya Ctrl+V ile yapıştırabilirsiniz)"
+                className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
+              >
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />
+                </svg>
+              </button>
               <label htmlFor="asistan-girdi" className="sr-only">
                 Asistana yazın
               </label>
@@ -352,7 +430,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                 ref={girdiRef}
                 value={girdi}
                 onChange={(e) => setGirdi(e.target.value)}
-                placeholder={dinliyor ? 'Dinliyorum…' : 'Yazın ya da konuşun…'}
+                placeholder={dinliyor ? 'Dinliyorum…' : ek ? 'Not ekleyin veya gönderin…' : 'Yazın ya da konuşun…'}
                 maxLength={2000}
                 className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm text-ink outline-none"
               />
@@ -377,7 +455,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                   )}
                 </button>
               ) : null}
-              <button type="submit" disabled={!girdi.trim() || mesgul} aria-label="Gönder" className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-white disabled:opacity-40">
+              <button type="submit" disabled={(!girdi.trim() && !ek) || mesgul} aria-label="Gönder" className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-white disabled:opacity-40">
                 <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
