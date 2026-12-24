@@ -552,3 +552,41 @@ export async function adminAsistanPaketTalepReddetRequest(
     body: JSON.stringify({})
   })
 }
+
+export type AdminAsistanKullanimSatiri = {
+  tenantId: string
+  buroAdi: string
+  musteriNo: string | null
+  demoMu: boolean
+  durum: 'ACIK' | 'KAPALI' | 'HIC_ACILMADI'
+  durumTarihi: string | null
+  toplamKomut: number
+  buAyKomut: number
+  son30GunKomut: number
+  mobilKomut: number
+  sesliKomut: number
+  belgeKomut: number
+  kullananKisi: number
+  sonKullanim: string | null
+  kalanKredi: number | null
+  kullanilanKredi: number
+  satinAlinanKredi: number
+  satinAlinanTL: number
+}
+
+export type AdminAsistanKullanimResponse = {
+  ok: true
+  ozet: {
+    acikBuro: number
+    buAyKullananBuro: number
+    buAyKomut: number
+    toplamKomut: number
+    satinAlinanTL: number
+    bekleyenTalep: number
+  }
+  items: AdminAsistanKullanimSatiri[]
+}
+
+export async function adminAsistanKullanimRequest(): Promise<AdminAsistanKullanimResponse> {
+  return adminApiFetch('/api/v1/admin/asistan-kullanim')
+}

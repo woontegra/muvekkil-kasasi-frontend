@@ -33,6 +33,7 @@ import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
 import { AdminSuperAdminsPage } from './pages/admin/AdminSuperAdminsPage'
 import { AdminTenantDetailPage } from './pages/admin/AdminTenantDetailPage'
 import { AdminAsistanKrediTalepleriPage } from './pages/admin/AdminAsistanKrediTalepleriPage'
+import { AdminAsistanKullanimPage } from './pages/admin/AdminAsistanKullanimPage'
 import { AdminCreateTenantPage } from './pages/admin/AdminCreateTenantPage'
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage'
 import { AdminWhatsAppPaketTalepleriPage } from './pages/admin/AdminWhatsAppPaketTalepleriPage'
@@ -79,6 +80,7 @@ export default function App(): ReactElement {
         <Route path="burolar/:id" element={<AdminTenantDetailPage />} />
         <Route path="whatsapp-paket-talepleri" element={<AdminWhatsAppPaketTalepleriPage />} />
         <Route path="asistan-kredi-talepleri" element={<AdminAsistanKrediTalepleriPage />} />
+        <Route path="asistan-kullanim" element={<AdminAsistanKullanimPage />} />
         <Route path="lisans-uyarilar" element={<AdminLicenseAlertsPage />} />
         <Route path="pasif-burolar" element={<AdminPassiveTenantsPage />} />
         <Route
