@@ -44,6 +44,20 @@ function sesTercihiOku(): boolean {
 }
 
 
+/** Geçmişe giden metin: plan kartı ve kayıt sonucunu da açıkça yazar ki asistan ne olduğunu bilsin. */
+function gecmisMetni(m: Mesaj): string {
+  if (m.plan) {
+    const ozet = m.plan.adimlar.map((a) => `${a.baslik}: ${a.satirlar.join(' / ')}`).join('; ')
+    const durum = m.planDurum === 'onaylandi' ? 'kullanıcı ONAYLADI' : m.planDurum === 'iptal' ? 'kullanıcı vazgeçti' : 'onay bekliyor'
+    return `${m.metin}\n[Plan: ${ozet} — ${durum}]`
+  }
+  if (m.sonuclar) {
+    const s = m.sonuclar.map((x) => `${x.baslik}: ${x.durum === 'TAMAM' ? 'kaydedildi' : x.durum === 'HATA' ? `hata (${x.mesaj ?? ''})` : 'yapılmadı'}`).join(', ')
+    return `${m.metin}\n[Kullanıcı onayından sonra programın yaptığı kayıt sonucu: ${s}]`
+  }
+  return m.metin
+}
+
 /** Hata alan istekleri (kullanıcı mesajı + hata cevabı) geçmişe koyma; asistan onları bekleyen iş sanmasın. */
 function gecmisHazirla(mesajlar: Mesaj[]): AsistanGecmis[] {
   const out: AsistanGecmis[] = []
@@ -51,7 +65,7 @@ function gecmisHazirla(mesajlar: Mesaj[]): AsistanGecmis[] {
     const m = mesajlar[i]!
     if (m.hata) continue
     if (m.rol === 'kullanici' && mesajlar[i + 1]?.hata) continue
-    out.push({ rol: m.rol, metin: m.metin })
+    out.push({ rol: m.rol, metin: gecmisMetni(m) })
   }
   return out.slice(-10)
 }
