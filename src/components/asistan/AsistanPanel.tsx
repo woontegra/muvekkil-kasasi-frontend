@@ -372,6 +372,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                 <p>“Yeni müvekkil aç, adı Ayşe Yılmaz, telefonu 0532… Ona bir dava dosyası aç.”</p>
                 <p>“Yıldız Lojistik’in kalan vekalet borcu ne kadar?”</p>
                 <p>Fiş, makbuz veya dekontu ataşla ekleyin ya da buraya sürükleyin.</p>
+                <p className="mx-auto mt-3 max-w-[320px] rounded-lg border border-warning/30 bg-warning-soft/60 px-3 py-2 text-xs font-medium text-warning-ink">Bu asistan sohbet amaçlı değildir; Müvekkil Kasa’daki işlerinizi kolaylaştırmak içindir. Program dışı sorulara cevap vermez ve her mesaj kredi harcar.</p>
               </div>
             ) : null}
             {mesajlar.map((m) =>
