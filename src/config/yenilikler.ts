@@ -21,7 +21,7 @@ export const YENILIKLER: Yenilik[] = [
       'Sağ üstteki Asistan düğmesiyle programa yazarak veya konuşarak iş yaptırabilirsiniz: müvekkil ve dosya açma, vekalet ücreti ve taksit planı, avans, tahsilat, masraf ve randevu girişi.',
       'Fiş, harç makbuzu veya dekont fotoğrafını ya da PDF’ini ekleyin; asistan okuyup kaydı sizin için hazırlasın.',
       'Asistan hiçbir kaydı onayınız olmadan yapmaz; her işlemi önce size gösterir.',
-      'Her lisans yılında 200 kredi ücretsiz. Kredi bitince “Kredi al” ile paket alabilirsiniz.',
+      'Her lisans yılında 300 kredi ücretsiz. Kredi bitince “Kredi al” ile paket alabilirsiniz.',
       'Döviz kurları (TCMB) yeniden düzenli güncelleniyor.'
     ],
     asistanDugmesi: true

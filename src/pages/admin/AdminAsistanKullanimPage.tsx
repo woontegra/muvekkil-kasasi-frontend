@@ -175,7 +175,7 @@ export function AdminAsistanKullanimPage(): ReactElement {
         </CardBody>
       </Card>
       <p className="text-xs text-slate-500">
-        “Kalan kredi” boşsa büro, kredi sistemi geldikten sonra asistanı henüz açmamıştır (ücretsiz 200 kredi asistan ilk açıldığında tanımlanır). Komut sayıları asistana verilen her yazılı/sesli istek ve belge okutmadır.
+        “Kalan kredi” boşsa büro, kredi sistemi geldikten sonra asistanı henüz açmamıştır (ücretsiz 300 kredi asistan ilk açıldığında tanımlanır). Komut sayıları asistana verilen her yazılı/sesli istek ve belge okutmadır.
       </p>
     </div>
   )
