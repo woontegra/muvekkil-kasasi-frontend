@@ -21,6 +21,7 @@ import { TopbarActionChip } from '../components/shell/TopbarActionChip'
 import { TcmbHeaderRates, TcmbHeaderRatesMobile } from '../components/kurlar/TcmbHeaderRates'
 import { PROGRAM_ICON_SRC } from '../branding'
 import { AsistanPanel, Orb } from '../components/asistan/AsistanPanel'
+import { YeniliklerModal } from '../components/YeniliklerModal'
 
 import type { AuthUserDto } from '../types/auth'
 
@@ -347,6 +348,7 @@ export function DashboardShell(): ReactElement {
         </main>
       </div>
       <AsistanPanel acik={asistanAcik} kapat={() => setAsistanAcik(false)} />
+      <YeniliklerModal kullaniciId={session?.user.id} asistaniAc={() => setAsistanAcik(true)} />
     </div>
   )
 }

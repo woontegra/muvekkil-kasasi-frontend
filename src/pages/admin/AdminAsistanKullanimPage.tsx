@@ -25,11 +25,13 @@ function Kutu({ baslik, deger, alt }: { baslik: string; deger: string; alt?: str
 }
 
 const sayi = (n: number) => n.toLocaleString('tr-TR')
+const SAYFA_BOYU = 25
 
 /** Kasa Asistanı'nı hangi büro kullanıyor, hangisi kullanmıyor. Yalnız görüntüleme. */
 export function AdminAsistanKullanimPage(): ReactElement {
   const [filtre, setFiltre] = useState<Filtre>('TUMU')
   const [demoGizle, setDemoGizle] = useState(false)
+  const [sayfa, setSayfa] = useState(1)
   const q = useQuery({ queryKey: ['admin-asistan-kullanim'], queryFn: adminAsistanKullanimRequest })
 
   const rows = useMemo(() => {
@@ -39,6 +41,10 @@ export function AdminAsistanKullanimPage(): ReactElement {
     if (filtre === 'HIC_ACMAYAN') return all.filter((r) => r.durum === 'HIC_ACILMADI')
     return all
   }, [q.data, filtre, demoGizle])
+
+  const sayfaSayisi = Math.max(1, Math.ceil(rows.length / SAYFA_BOYU))
+  const gecerliSayfa = Math.min(sayfa, sayfaSayisi)
+  const gorunen = rows.slice((gecerliSayfa - 1) * SAYFA_BOYU, gecerliSayfa * SAYFA_BOYU)
 
   const o = q.data?.ozet
   const filtreler: { id: Filtre; label: string }[] = [
@@ -68,12 +74,18 @@ export function AdminAsistanKullanimPage(): ReactElement {
 
       <div className="flex flex-wrap items-center gap-2">
         {filtreler.map((f) => (
-          <Button key={f.id} type="button" size="sm" variant={filtre === f.id ? 'primary' : 'outline'} onClick={() => setFiltre(f.id)}>
+          <Button key={f.id} type="button" size="sm" variant={filtre === f.id ? 'primary' : 'outline'} onClick={() => {
+              setFiltre(f.id)
+              setSayfa(1)
+            }}>
             {f.label}
           </Button>
         ))}
         <label className="ml-2 flex items-center gap-1.5 text-sm text-slate-600">
-          <input type="checkbox" checked={demoGizle} onChange={(e) => setDemoGizle(e.target.checked)} />
+          <input type="checkbox" checked={demoGizle} onChange={(e) => {
+              setDemoGizle(e.target.checked)
+              setSayfa(1)
+            }} />
           Demo hesapları gizle
         </label>
       </div>
@@ -109,7 +121,7 @@ export function AdminAsistanKullanimPage(): ReactElement {
                   </TR>
                 </THead>
                 <TBody>
-                  {rows.map((r) => (
+                  {gorunen.map((r) => (
                     <TR key={r.tenantId}>
                       <TD>
                         <Link to={`/admin/burolar/${r.tenantId}`} className="font-medium text-slate-900 hover:underline">
@@ -140,12 +152,30 @@ export function AdminAsistanKullanimPage(): ReactElement {
                   ))}
                 </TBody>
               </Table>
+              {sayfaSayisi > 1 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+                  <span>
+                    {sayi((gecerliSayfa - 1) * SAYFA_BOYU + 1)}–{sayi(Math.min(gecerliSayfa * SAYFA_BOYU, rows.length))} / {sayi(rows.length)} büro
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" size="sm" variant="outline" disabled={gecerliSayfa <= 1} onClick={() => setSayfa(gecerliSayfa - 1)}>
+                      ‹ Önceki
+                    </Button>
+                    <span>
+                      Sayfa {gecerliSayfa} / {sayfaSayisi}
+                    </span>
+                    <Button type="button" size="sm" variant="outline" disabled={gecerliSayfa >= sayfaSayisi} onClick={() => setSayfa(gecerliSayfa + 1)}>
+                      Sonraki ›
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           )}
         </CardBody>
       </Card>
       <p className="text-xs text-slate-500">
-        “Kalan kredi” boşsa büro asistanı henüz hiç açmamıştır (ücretsiz 200 kredi ilk açışta tanımlanır). Komut sayıları asistana verilen her yazılı/sesli istek ve belge okutmadır.
+        “Kalan kredi” boşsa büro, kredi sistemi geldikten sonra asistanı henüz açmamıştır (ücretsiz 200 kredi asistan ilk açıldığında tanımlanır). Komut sayıları asistana verilen her yazılı/sesli istek ve belge okutmadır.
       </p>
     </div>
   )
