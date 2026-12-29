@@ -20,7 +20,7 @@ export const YENILIKLER: Yenilik[] = [
     maddeler: [
       'Kayıtlı müvekkil adları, telefon, TC kimlik no, IBAN ve dosya no yapay zekâya gönderilmeden önce maskelenir.',
       'Hangi müvekkil olduğu belli değilse komut gönderilmez, önce size sorulur.',
-      'Belge okuma yalnızca ofis gideri fişi ve faturası içindir. Dekont, harç makbuzu ve dava evrakı yüklemeyin.',
+      'Belge okuma yalnızca büronuzun kendi giderine ait fiş, fatura ve ödeme dekontu içindir. Müvekkile veya dosyaya ait dekont, harç makbuzu ve dava evrakı yüklemeyin.',
       'Yeni müvekkiller Müvekkiller ekranından eklenir.',
       'Yapay zekâya ne gönderildiğini asistan ekranındaki “Yapay zekâya gönderilenler” sayfasından görebilirsiniz.',
       'Büro sahibi asistanı asistan ekranından dilediği zaman kapatabilir.'

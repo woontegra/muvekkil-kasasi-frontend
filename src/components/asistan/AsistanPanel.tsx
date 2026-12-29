@@ -134,6 +134,23 @@ export function Orb({ size, canli }: { size: number; canli?: boolean }): ReactEl
   )
 }
 
+/** Bilgilendirme metni: boş satır bölümleri ayırır, altında satır olan ilk satır başlıktır. */
+function Bilgilendirme({ metin }: { metin: string }): ReactElement {
+  return (
+    <div className="space-y-2.5">
+      {metin.split('\n\n').map((b, i) => {
+        const k = b.indexOf('\n')
+        return (
+          <div key={i}>
+            {k > 0 ? <p className="font-bold">{b.slice(0, k)}</p> : null}
+            <p>{k > 0 ? b.slice(k + 1) : b}</p>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void }): ReactElement | null {
   const queryClient = useQueryClient()
   const durumQ = useQuery({ queryKey: ASISTAN_DURUM_QUERY_KEY, queryFn: getAsistanDurum, enabled: acik })
@@ -369,7 +386,9 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                 ? 'Asistan büronuzda kapatıldı; yapay zekâya hiçbir şey gönderilmiyor. Yeniden kullanmak istemiyorsanız bir şey yapmanız gerekmez, bu pencereyi kapatabilirsiniz.'
                 : '“Mehmet Kaya’nın dosyasına 500 TL harç masrafı ekle” gibi komutları yazarak veya söyleyerek verin; asistan hazırlasın, siz onaylayın.'}
           </p>
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">{d.kvkkMetni}</div>
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+            <Bilgilendirme metin={d.kvkkMetni} />
+          </div>
           {d.ayarlayabilir ? (
             <button
               type="button"

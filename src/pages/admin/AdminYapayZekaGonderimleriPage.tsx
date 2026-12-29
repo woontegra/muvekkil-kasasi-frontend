@@ -90,6 +90,24 @@ export function AdminYapayZekaGonderimleriPage(): ReactElement {
           )}
         </CardBody>
       </Card>
+      <Card className="border-slate-200 shadow-sm">
+        <CardHeader className="border-b border-slate-100 bg-slate-50/80 py-3">
+          <CardTitle className="text-base">Silme kayıtları</CardTitle>
+        </CardHeader>
+        <CardBody>
+          {q.data?.silmeler?.length ? (
+            <ul className="space-y-1 text-sm text-slate-700">
+              {q.data.silmeler.map((s) => (
+                <li key={s.tarih}>
+                  {formatDateTimeTR(s.tarih)} · {s.adet.toLocaleString('tr-TR')} kayıt silindi
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-500">Henüz silinen kayıt yok. 1 yılı dolan gönderim kayıtları kendiliğinden silinir ve burada listelenir.</p>
+          )}
+        </CardBody>
+      </Card>
     </div>
   )
 }

@@ -606,7 +606,7 @@ export type AdminAsistanGonderimSatiri = {
 export async function adminAsistanGonderimleriRequest(p: {
   limit: number
   offset: number
-}): Promise<{ ok: true; toplam: number; items: AdminAsistanGonderimSatiri[] }> {
+}): Promise<{ ok: true; toplam: number; items: AdminAsistanGonderimSatiri[]; silmeler?: { tarih: string; adet: number }[] }> {
   return adminApiFetch(`/api/v1/admin/asistan-gonderimleri?limit=${p.limit}&offset=${p.offset}`)
 }
 
