@@ -381,6 +381,9 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
             <p className="text-center text-sm font-semibold text-ink">{d.guncellendi ? 'Büro sahibi yeni bilgilendirmeyi onaylayınca kullanabilirsiniz.' : 'Asistanı büro sahibi açabilir.'}</p>
           )}
           {aktifEt.isError ? <p className="text-center text-xs text-danger">{hataMesaji(aktifEt.error)}</p> : null}
+          <Link to={`${APP_BASE}/asistan-gonderilenler`} onClick={kapat} className="text-center text-xs font-semibold text-primary hover:underline">
+            Yapay zekâya gönderilenler
+          </Link>
         </div>
       ) : (
         <>
@@ -549,7 +552,11 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               ·{' '}
               <button type="button" onClick={() => setKrediModal(true)} className="font-semibold text-primary hover:underline">
                 Kredi al
-              </button>
+              </button>{' '}
+              ·{' '}
+              <Link to={`${APP_BASE}/asistan-gonderilenler`} onClick={kapat} className="font-semibold text-primary hover:underline">
+                Gönderilenler
+              </Link>
             </p>
           </div>
         </>

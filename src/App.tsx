@@ -34,6 +34,8 @@ import { AdminSuperAdminsPage } from './pages/admin/AdminSuperAdminsPage'
 import { AdminTenantDetailPage } from './pages/admin/AdminTenantDetailPage'
 import { AdminAsistanKrediTalepleriPage } from './pages/admin/AdminAsistanKrediTalepleriPage'
 import { AdminAsistanKullanimPage } from './pages/admin/AdminAsistanKullanimPage'
+import { AdminYapayZekaGonderimleriPage } from './pages/admin/AdminYapayZekaGonderimleriPage'
+import { AsistanGonderilenlerPage } from './pages/AsistanGonderilenlerPage'
 import { AdminYapayZekaOnaylariPage } from './pages/admin/AdminYapayZekaOnaylariPage'
 import { AdminCreateTenantPage } from './pages/admin/AdminCreateTenantPage'
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage'
@@ -83,6 +85,7 @@ export default function App(): ReactElement {
         <Route path="asistan-kredi-talepleri" element={<AdminAsistanKrediTalepleriPage />} />
         <Route path="asistan-kullanim" element={<AdminAsistanKullanimPage />} />
         <Route path="yapay-zeka-onaylari" element={<AdminYapayZekaOnaylariPage />} />
+        <Route path="yapay-zeka-gonderimleri" element={<AdminYapayZekaGonderimleriPage />} />
         <Route path="lisans-uyarilar" element={<AdminLicenseAlertsPage />} />
         <Route path="pasif-burolar" element={<AdminPassiveTenantsPage />} />
         <Route
@@ -117,6 +120,7 @@ export default function App(): ReactElement {
           }
         />
         <Route path="raporlar" element={<ReportsPage />} />
+        <Route path="asistan-gonderilenler" element={<AsistanGonderilenlerPage />} />
         <Route path="kullanicilar" element={<KullanicilarPage />} />
         <Route path="ayarlar/masaustu-ice-aktar" element={<MasaustuIceAktarPage />} />
         <Route path="lisans-yenile" element={<LicenseRenewalEntryPage />} />

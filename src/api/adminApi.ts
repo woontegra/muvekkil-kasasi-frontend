@@ -591,6 +591,25 @@ export async function adminAsistanKullanimRequest(): Promise<AdminAsistanKullani
   return adminApiFetch('/api/v1/admin/asistan-kullanim')
 }
 
+export type AdminAsistanGonderimSatiri = {
+  id: string
+  tarih: string
+  tenantId: string | null
+  buroAdi: string | null
+  musteriNo: string | null
+  adSoyad: string | null
+  belge: boolean
+  kaynak: string
+  gizlenen: Record<string, number>
+}
+
+export async function adminAsistanGonderimleriRequest(p: {
+  limit: number
+  offset: number
+}): Promise<{ ok: true; toplam: number; items: AdminAsistanGonderimSatiri[] }> {
+  return adminApiFetch(`/api/v1/admin/asistan-gonderimleri?limit=${p.limit}&offset=${p.offset}`)
+}
+
 export type AdminAsistanOnaySatiri = {
   id: string
   islem: 'ONAY' | 'KAPATMA'

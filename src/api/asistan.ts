@@ -54,6 +54,22 @@ export function asistanUygula(planId: string): Promise<AsistanUygulaYanit> {
   return apiFetch('/api/v1/asistan/uygula', { method: 'POST', body: JSON.stringify({ planId }) })
 }
 
+export type AsistanGonderim = {
+  id: string
+  tarih: string
+  adSoyad: string | null
+  belge: boolean
+  kaynak: string
+  gizlenen: Record<string, number>
+  komut: string
+  icerik: unknown
+  kalemler: string[]
+}
+
+export function listAsistanGonderilenler(p: { limit: number; offset: number }): Promise<{ ok: true; hepsi: boolean; toplam: number; items: AsistanGonderim[] }> {
+  return apiFetch(`/api/v1/asistan/gonderilenler?limit=${p.limit}&offset=${p.offset}`)
+}
+
 // ---------------------------------------------------------------- kredi
 
 export type AsistanKrediPaketi = { id: string; krediAdedi: number; label: string; fiyatTL: number; aktif: boolean }
