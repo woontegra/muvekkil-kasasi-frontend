@@ -145,6 +145,8 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
   const [ek, setEk] = useState<AsistanEk | null>(null)
   const [surukleniyor, setSurukleniyor] = useState(false)
   const [krediModal, setKrediModal] = useState(false)
+  const [kapatmaOnayi, setKapatmaOnayi] = useState(false)
+  const [belgeOnay, setBelgeOnay] = useState(false)
   const dosyaRef = useRef<HTMLInputElement>(null)
   const oturum = useRef<DinlemeOturumu | null>(null)
   const listeRef = useRef<HTMLDivElement>(null)
@@ -172,6 +174,20 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
   })
 
+  // Asistanı büro genelinde kapatır; kapandıktan sonra yapay zekâya veri gitmez.
+  const pasifEt = useMutation({
+    mutationFn: () => setAsistanAktif(false),
+    onSuccess: () => {
+      oturum.current?.iptal()
+      sesliOkumayiDurdur()
+      setMesajlar([])
+      setGirdi('')
+      setEk(null)
+      setKapatmaOnayi(false)
+      void queryClient.invalidateQueries({ queryKey: ASISTAN_DURUM_QUERY_KEY })
+    }
+  })
+
   const bekleyenPlan = [...mesajlar].reverse().find((m) => m.plan && m.planDurum === 'bekliyor')
 
   const uygula = useMutation({
@@ -192,7 +208,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
 
   const gonder = useMutation({
     mutationFn: (a: { metin: string; sesli: boolean; gecmis: AsistanGecmis[]; ek: AsistanEk | null }) =>
-      asistanOnizle({ mesaj: a.metin, gecmis: a.gecmis, sesli: a.sesli, ek: a.ek ? { mediaType: a.ek.mediaType, veri: a.ek.veri } : null }),
+      asistanOnizle({ mesaj: a.metin, gecmis: a.gecmis, sesli: a.sesli, ek: a.ek ? { mediaType: a.ek.mediaType, veri: a.ek.veri } : null, belgeOnay: Boolean(a.ek) }),
     onSuccess: (r) => {
       setMesajlar((l) => [
         ...l,
@@ -209,7 +225,8 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
 
   const mesajGonder = (metin: string, sesli: boolean) => {
     const gonderilecekEk = ek
-    const t = metin.trim() || (gonderilecekEk ? 'Bu belgeyi oku ve kaydını hazırla.' : '')
+    const t = metin.trim() || (gonderilecekEk ? 'Bu belgeyi oku ve ofis gideri kaydını hazırla.' : '')
+    if (gonderilecekEk && !belgeOnay) return
     if (!t || gonder.isPending || uygula.isPending) return
     setGirdi('')
     setEk(null)
@@ -266,6 +283,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
     setSesHata(null)
     try {
       setEk(await belgeHazirla(f))
+      setBelgeOnay(false)
       girdiRef.current?.focus()
     } catch (e) {
       setSesHata(hataMesaji(e))
@@ -325,7 +343,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
             {sesliYanit ? <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /> : <path d="M22 9l-6 6M16 9l6 6" />}
           </svg>
         </button>
-        <button type="button" onClick={kapat} aria-label="Asistanı kapat" className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted">
+        <button type="button" onClick={kapat} aria-label="Pencereyi kapat" className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted">
           <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -343,10 +361,11 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
           <div className="flex justify-center py-4">
             <Orb size={72} canli />
           </div>
-          <h2 className="text-center text-lg font-bold text-ink">Kasa Asistanı’nı açın</h2>
+          <h2 className="text-center text-lg font-bold text-ink">{d.guncellendi ? 'Kasa Asistanı güncellendi' : 'Kasa Asistanı’nı açın'}</h2>
           <p className="text-center text-sm text-ink-muted">
-            “Mehmet Kaya adına müvekkil aç, icra dosyası aç, 10.000 TL avans aldım” gibi komutları yazarak veya söyleyerek verin; asistan
-            hazırlasın, siz onaylayın.
+            {d.guncellendi
+              ? 'Müvekkil adları artık yapay zekâya gönderilmeden önce maskeleniyor. Devam etmek için yeni bilgilendirmeyi okuyup onaylayın.'
+              : '“Mehmet Kaya’nın dosyasına 500 TL harç masrafı ekle” gibi komutları yazarak veya söyleyerek verin; asistan hazırlasın, siz onaylayın.'}
           </p>
           <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">{d.kvkkMetni}</div>
           {d.ayarlayabilir ? (
@@ -356,10 +375,10 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               onClick={() => aktifEt.mutate()}
               className="h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-60"
             >
-              {aktifEt.isPending ? 'Açılıyor…' : 'Okudum, asistanı aç'}
+              {aktifEt.isPending ? 'Açılıyor…' : d.guncellendi ? 'Okudum, devam et' : 'Okudum, asistanı aç'}
             </button>
           ) : (
-            <p className="text-center text-sm font-semibold text-ink">Asistanı büro sahibi açabilir.</p>
+            <p className="text-center text-sm font-semibold text-ink">{d.guncellendi ? 'Büro sahibi yeni bilgilendirmeyi onaylayınca kullanabilirsiniz.' : 'Asistanı büro sahibi açabilir.'}</p>
           )}
           {aktifEt.isError ? <p className="text-center text-xs text-danger">{hataMesaji(aktifEt.error)}</p> : null}
         </div>
@@ -369,9 +388,9 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
             {mesajlar.length === 0 ? (
               <div className="m-auto max-w-[300px] shrink-0 space-y-2 text-center text-sm text-ink-muted">
                 <p className="font-semibold text-ink">Ne yapmamı istersiniz?</p>
-                <p>“Yeni müvekkil aç, adı Ayşe Yılmaz, telefonu 0532… Ona bir dava dosyası aç.”</p>
+                <p>“Ayşe Yılmaz için dava dosyası aç, 10.000 TL avans aldım.”</p>
                 <p>“Yıldız Lojistik’in kalan vekalet borcu ne kadar?”</p>
-                <p>Fiş, makbuz veya dekontu ataşla ekleyin ya da buraya sürükleyin.</p>
+                <p>Ofis gideri fişini veya faturasını ataşla ekleyin ya da buraya sürükleyin.</p>
                 <p className="mx-auto mt-3 max-w-[320px] rounded-lg border border-warning/30 bg-warning-soft/60 px-3 py-2 text-xs font-medium text-warning-ink">Bu asistan sohbet amaçlı değildir; Müvekkil Kasa’daki işlerinizi kolaylaştırmak içindir. Program dışı sorulara cevap vermez ve her mesaj kredi harcar.</p>
               </div>
             ) : null}
@@ -413,6 +432,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
 
           <div className="space-y-2 border-t border-border p-3">
             {sesHata ? <p className="text-xs text-danger">{sesHata}</p> : null}
+            {dinliyor ? <p className="text-xs text-ink-muted">Konuşmanız, tarayıcınızın ses tanıma hizmeti (Google, Apple gibi) tarafından yazıya çevrilebilir.</p> : null}
             {ek ? (
               <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/60 p-2">
                 {ek.onizleme ? (
@@ -427,6 +447,12 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                   </svg>
                 </button>
               </div>
+            ) : null}
+            {ek ? (
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-950">
+                <input type="checkbox" checked={belgeOnay} onChange={(e) => setBelgeOnay(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Bu belge yalnızca ofis giderine aittir; müvekkil veya dosya bilgisi içermez. Belgenin tamamının yurt dışındaki yapay zekâ sağlayıcısına gönderileceğini biliyorum.</span>
+              </label>
             ) : null}
             <form
               className="flex items-center gap-2 rounded-xl border border-border px-2 py-1.5 focus-within:border-primary"
@@ -448,8 +474,8 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               <button
                 type="button"
                 onClick={() => dosyaRef.current?.click()}
-                aria-label="Fiş, makbuz veya dekont ekle"
-                title="Fiş, makbuz veya dekont ekle (sürükleyip bırakabilir veya Ctrl+V ile yapıştırabilirsiniz)"
+                aria-label="Ofis gideri fişi veya faturası ekle"
+                title="Ofis gideri fişi veya faturası ekle (sürükleyip bırakabilir veya Ctrl+V ile yapıştırabilirsiniz)"
                 className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -489,12 +515,34 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
                   )}
                 </button>
               ) : null}
-              <button type="submit" disabled={(!girdi.trim() && !ek) || mesgul} aria-label="Gönder" className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-white disabled:opacity-40">
+              <button type="submit" disabled={(!girdi.trim() && !ek) || (ek !== null && !belgeOnay) || mesgul} aria-label="Gönder" className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-white disabled:opacity-40">
                 <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
               </button>
             </form>
+            {d.ayarlayabilir ? (
+              kapatmaOnayi ? (
+                <div className="rounded-lg border border-border bg-surface-muted/60 p-3 text-xs text-ink">
+                  <p>Asistan büronuzdaki herkes için kapatılsın mı? Kayıtlarınız ve kalan krediniz silinmez, dilediğinizde yeniden açabilirsiniz.</p>
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button type="button" onClick={() => setKapatmaOnayi(false)} disabled={pasifEt.isPending} className="h-9 rounded-lg border border-border bg-white px-3 font-semibold text-ink">
+                      Vazgeç
+                    </button>
+                    <button type="button" onClick={() => pasifEt.mutate()} disabled={pasifEt.isPending} className="h-9 rounded-lg bg-danger px-3 font-semibold text-white disabled:opacity-60">
+                      {pasifEt.isPending ? 'Kapatılıyor…' : 'Evet, kapat'}
+                    </button>
+                  </div>
+                  {pasifEt.isError ? <p className="mt-2 text-danger">{hataMesaji(pasifEt.error)}</p> : null}
+                </div>
+              ) : (
+                <div className="text-center">
+                  <button type="button" onClick={() => setKapatmaOnayi(true)} disabled={mesgul} className="px-2 py-1 text-xs font-semibold text-ink-muted underline hover:text-ink disabled:opacity-50">
+                    Asistanı kapat
+                  </button>
+                </div>
+              )
+            ) : null}
             <p className="text-center text-[11px] text-ink-muted">
               Asistan hiçbir kaydı onayınız olmadan yapmaz ·{' '}
               <span className={d.kalanKredi <= 20 ? 'font-semibold text-danger' : ''}>Kalan kredi: {d.kalanKredi.toLocaleString('tr-TR')}</span>{' '}

@@ -3,6 +3,8 @@ import { apiFetch } from './client'
 export type AsistanDurum = {
   ok: true
   aktif: boolean
+  /** Bilgilendirme metni değişti; büro sahibinin yeniden onayı bekleniyor. */
+  guncellendi?: boolean
   kalanKredi: number
   komutKredi: number
   belgeKredi: number
@@ -40,6 +42,7 @@ export function asistanOnizle(body: {
   gecmis: AsistanGecmis[]
   sesli: boolean
   ek?: { mediaType: string; veri: string } | null
+  belgeOnay?: boolean
 }): Promise<AsistanOnizleYanit> {
   return apiFetch('/api/v1/asistan/onizle', {
     method: 'POST',

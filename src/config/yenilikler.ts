@@ -14,12 +14,25 @@ export type Yenilik = {
 
 export const YENILIKLER: Yenilik[] = [
   {
+    surum: '2026-12-29-asistan',
+    tarih: '29 Aralık 2026',
+    baslik: 'Kasa Asistanı güncellendi',
+    maddeler: [
+      'Kayıtlı müvekkil adları, telefon, TC kimlik no, IBAN ve dosya no yapay zekâya gönderilmeden önce maskelenir.',
+      'Hangi müvekkil olduğu belli değilse komut gönderilmez, önce size sorulur.',
+      'Belge okuma yalnızca ofis gideri fişi ve faturası içindir. Dekont, harç makbuzu ve dava evrakı yüklemeyin.',
+      'Yeni müvekkiller Müvekkiller ekranından eklenir.',
+      'Büro sahibi asistanı asistan ekranından dilediği zaman kapatabilir.'
+    ],
+    asistanDugmesi: true
+  },
+  {
     surum: '2026-12-24',
     tarih: '24 Aralık 2026',
     baslik: 'Yeni: Kasa Asistanı (yapay zekâ)',
     maddeler: [
-      'Sağ üstteki Asistan düğmesiyle programa yazarak veya konuşarak iş yaptırabilirsiniz: müvekkil ve dosya açma, vekalet ücreti ve taksit planı, avans, tahsilat, masraf ve randevu girişi.',
-      'Fiş, harç makbuzu veya dekont fotoğrafını ya da PDF’ini ekleyin; asistan okuyup kaydı sizin için hazırlasın.',
+      'Sağ üstteki Asistan düğmesiyle programa yazarak veya konuşarak iş yaptırabilirsiniz: dosya açma, vekalet ücreti ve taksit planı, avans, tahsilat, masraf ve randevu girişi.',
+      'Ofis gideri fişinin veya faturasının fotoğrafını ya da PDF’ini ekleyin; asistan okuyup kaydı sizin için hazırlasın.',
       'Asistan hiçbir kaydı onayınız olmadan yapmaz; her işlemi önce size gösterir.',
       'Her lisans yılında 300 kredi ücretsiz. Kredi bitince “Kredi al” ile paket alabilirsiniz.',
       'Döviz kurları (TCMB) yeniden düzenli güncelleniyor.'
