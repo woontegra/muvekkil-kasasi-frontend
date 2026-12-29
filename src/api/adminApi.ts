@@ -590,3 +590,31 @@ export type AdminAsistanKullanimResponse = {
 export async function adminAsistanKullanimRequest(): Promise<AdminAsistanKullanimResponse> {
   return adminApiFetch('/api/v1/admin/asistan-kullanim')
 }
+
+export type AdminAsistanOnaySatiri = {
+  id: string
+  islem: 'ONAY' | 'KAPATMA'
+  tarih: string
+  tenantId: string | null
+  buroAdi: string | null
+  musteriNo: string | null
+  adSoyad: string | null
+  kullaniciAdi: string | null
+  eposta: string | null
+  metinSurum: number | null
+  metin: string | null
+  ipAdresi: string | null
+  cihaz: string | null
+}
+
+export async function adminAsistanOnaylariRequest(p: {
+  islem?: 'ONAY' | 'KAPATMA'
+  arama?: string
+  limit: number
+  offset: number
+}): Promise<{ ok: true; toplam: number; guncelSurum: number; items: AdminAsistanOnaySatiri[] }> {
+  const s = new URLSearchParams({ limit: String(p.limit), offset: String(p.offset) })
+  if (p.islem) s.set('islem', p.islem)
+  if (p.arama) s.set('arama', p.arama)
+  return adminApiFetch(`/api/v1/admin/asistan-onaylari?${s.toString()}`)
+}

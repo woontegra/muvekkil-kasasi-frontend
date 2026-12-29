@@ -34,6 +34,7 @@ import { AdminSuperAdminsPage } from './pages/admin/AdminSuperAdminsPage'
 import { AdminTenantDetailPage } from './pages/admin/AdminTenantDetailPage'
 import { AdminAsistanKrediTalepleriPage } from './pages/admin/AdminAsistanKrediTalepleriPage'
 import { AdminAsistanKullanimPage } from './pages/admin/AdminAsistanKullanimPage'
+import { AdminYapayZekaOnaylariPage } from './pages/admin/AdminYapayZekaOnaylariPage'
 import { AdminCreateTenantPage } from './pages/admin/AdminCreateTenantPage'
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage'
 import { AdminWhatsAppPaketTalepleriPage } from './pages/admin/AdminWhatsAppPaketTalepleriPage'
@@ -81,6 +82,7 @@ export default function App(): ReactElement {
         <Route path="whatsapp-paket-talepleri" element={<AdminWhatsAppPaketTalepleriPage />} />
         <Route path="asistan-kredi-talepleri" element={<AdminAsistanKrediTalepleriPage />} />
         <Route path="asistan-kullanim" element={<AdminAsistanKullanimPage />} />
+        <Route path="yapay-zeka-onaylari" element={<AdminYapayZekaOnaylariPage />} />
         <Route path="lisans-uyarilar" element={<AdminLicenseAlertsPage />} />
         <Route path="pasif-burolar" element={<AdminPassiveTenantsPage />} />
         <Route
