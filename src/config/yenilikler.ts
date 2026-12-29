@@ -22,7 +22,7 @@ export const YENILIKLER: Yenilik[] = [
       'Hangi müvekkil olduğu belli değilse komut gönderilmez, önce size sorulur.',
       'Belge okuma yalnızca ofis gideri fişi ve faturası içindir. Dekont, harç makbuzu ve dava evrakı yüklemeyin.',
       'Yeni müvekkiller Müvekkiller ekranından eklenir.',
-      'Yapay zekâya ne gönderildiğini asistan ekranındaki “Gönderilenler” sayfasından görebilirsiniz.',
+      'Yapay zekâya ne gönderildiğini asistan ekranındaki “Yapay zekâya gönderilenler” sayfasından görebilirsiniz.',
       'Büro sahibi asistanı asistan ekranından dilediği zaman kapatabilir.'
     ],
     asistanDugmesi: true

@@ -26,7 +26,7 @@ export function AdminYapayZekaGonderimleriPage(): ReactElement {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Yapay Zekâ Gönderimleri</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Hangi büronun ne zaman gönderim yaptığı ve kaç bilginin gizlendiği. Komut metinleri büroya aittir, burada gösterilmez; büro kendi asistan ekranındaki “Gönderilenler” sayfasında görür.
+          Hangi büronun ne zaman gönderim yaptığı ve kaç bilginin gizlendiği. Komut metinleri büroya aittir, burada gösterilmez; büro kendi asistan ekranındaki “Yapay zekâya gönderilenler” sayfasında görür.
         </p>
       </div>
       <Card className="overflow-hidden border-slate-200 shadow-sm">

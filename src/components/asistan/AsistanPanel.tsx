@@ -361,11 +361,13 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
           <div className="flex justify-center py-4">
             <Orb size={72} canli />
           </div>
-          <h2 className="text-center text-lg font-bold text-ink">{d.guncellendi ? 'Kasa Asistanı güncellendi' : 'Kasa Asistanı’nı açın'}</h2>
+          <h2 className="text-center text-lg font-bold text-ink">{d.guncellendi ? 'Kasa Asistanı güncellendi' : d.kapatildi ? 'Kasa Asistanı kapalı' : 'Kasa Asistanı’nı açın'}</h2>
           <p className="text-center text-sm text-ink-muted">
             {d.guncellendi
               ? 'Müvekkil adları artık yapay zekâya gönderilmeden önce maskeleniyor. Devam etmek için yeni bilgilendirmeyi okuyup onaylayın.'
-              : '“Mehmet Kaya’nın dosyasına 500 TL harç masrafı ekle” gibi komutları yazarak veya söyleyerek verin; asistan hazırlasın, siz onaylayın.'}
+              : d.kapatildi
+                ? 'Asistan büronuzda kapatıldı; yapay zekâya hiçbir şey gönderilmiyor. Yeniden kullanmak istemiyorsanız bir şey yapmanız gerekmez, bu pencereyi kapatabilirsiniz.'
+                : '“Mehmet Kaya’nın dosyasına 500 TL harç masrafı ekle” gibi komutları yazarak veya söyleyerek verin; asistan hazırlasın, siz onaylayın.'}
           </p>
           <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">{d.kvkkMetni}</div>
           {d.ayarlayabilir ? (
@@ -375,7 +377,7 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               onClick={() => aktifEt.mutate()}
               className="h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-60"
             >
-              {aktifEt.isPending ? 'Açılıyor…' : d.guncellendi ? 'Okudum, devam et' : 'Okudum, asistanı aç'}
+              {aktifEt.isPending ? 'Açılıyor…' : d.guncellendi ? 'Okudum, devam et' : d.kapatildi ? 'Okudum, yeniden aç' : 'Okudum, asistanı aç'}
             </button>
           ) : (
             <p className="text-center text-sm font-semibold text-ink">{d.guncellendi ? 'Büro sahibi yeni bilgilendirmeyi onaylayınca kullanabilirsiniz.' : 'Asistanı büro sahibi açabilir.'}</p>
@@ -552,10 +554,11 @@ export function AsistanPanel({ acik, kapat }: { acik: boolean; kapat: () => void
               ·{' '}
               <button type="button" onClick={() => setKrediModal(true)} className="font-semibold text-primary hover:underline">
                 Kredi al
-              </button>{' '}
-              ·{' '}
+              </button>
+            </p>
+            <p className="text-center text-[11px]">
               <Link to={`${APP_BASE}/asistan-gonderilenler`} onClick={kapat} className="font-semibold text-primary hover:underline">
-                Gönderilenler
+                Yapay zekâya gönderilenler
               </Link>
             </p>
           </div>

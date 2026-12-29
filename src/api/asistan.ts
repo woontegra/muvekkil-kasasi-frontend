@@ -5,6 +5,8 @@ export type AsistanDurum = {
   aktif: boolean
   /** Bilgilendirme metni değişti; büro sahibinin yeniden onayı bekleniyor. */
   guncellendi?: boolean
+  /** Büro sahibi asistanı kapattı. */
+  kapatildi?: boolean
   kalanKredi: number
   komutKredi: number
   belgeKredi: number
