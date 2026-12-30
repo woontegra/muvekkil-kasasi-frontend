@@ -291,7 +291,7 @@ export function DashboardShell(): ReactElement {
                           <strong className="text-ink">{s.ofisKasaOnayBekleyen}</strong> onaysız hareket.
                         </p>
                         <Link
-                          to={`${APP_BASE}/ofis-kasasi`}
+                          to={`${APP_BASE}/ofis-kasasi?onay=ONAYSIZ`}
                           className="mt-1 inline-block text-xs font-semibold text-primary hover:underline"
                           onClick={() => setOnayAcik(false)}
                         >

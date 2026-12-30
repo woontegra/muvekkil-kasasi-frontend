@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactElement, ReactNode } from 'react'
+import { useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { invalidateFinancialQueries } from '../lib/financialQueryInvalidation'
 import {
@@ -193,6 +195,16 @@ export function OfisKasasiPage(): ReactElement {
   const [period, setPeriod] = useState<FinancePeriodRange>(() => resolveFinancePeriodRange('THIS_MONTH'))
   const [page, setPage] = useState(1)
   const limit = 50
+
+  // "Onay bekleyenler" penceresinden gelindiyse (?onay=ONAYSIZ): onaysızları tüm tarihlerde göster
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('onay') !== 'ONAYSIZ') return
+    setOnayDurumu('ONAYSIZ')
+    setPeriod(resolveFinancePeriodRange('ALL_TIME'))
+    setPage(1)
+    setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams])
 
   const startDate = period.bas ?? ''
   const endDate = period.bit ?? ''
