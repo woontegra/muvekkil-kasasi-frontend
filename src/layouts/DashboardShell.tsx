@@ -22,6 +22,8 @@ import { TcmbHeaderRates, TcmbHeaderRatesMobile } from '../components/kurlar/Tcm
 import { PROGRAM_ICON_SRC } from '../branding'
 import { AsistanPanel, Orb } from '../components/asistan/AsistanPanel'
 import { YeniliklerModal } from '../components/YeniliklerModal'
+import { MaliKontrolMerkeziModal } from '../components/dashboard/MaliKontrolMerkeziModal'
+import { getMaliKontrolUyarilari, MALI_KONTROL_QUERY_KEY } from '../api/maliKontrol'
 
 import type { AuthUserDto } from '../types/auth'
 
@@ -60,6 +62,8 @@ export function DashboardShell(): ReactElement {
   const [onayAcik, setOnayAcik] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [asistanAcik, setAsistanAcik] = useState(false)
+  const [maliKontrolAcik, setMaliKontrolAcik] = useState(false)
+  const isMaliKontrolYetkili = session?.user.role === 'BURO_SAHIBI' || session?.user.role === 'AVUKAT_YONETICI'
 
   // Ctrl + Boşluk: Kasa Asistanı'nı aç/kapat
   useEffect(() => {
@@ -89,6 +93,15 @@ export function DashboardShell(): ReactElement {
     staleTime: 60_000,
     refetchOnWindowFocus: true,
     retry: 1
+  })
+
+  // Onay bekleyenler penceresinden "Mali Kontrol'ü aç" ile açılır (ana sayfadaki kartla aynı veri)
+  const maliKontrolQuery = useQuery({
+    queryKey: MALI_KONTROL_QUERY_KEY,
+    queryFn: getMaliKontrolUyarilari,
+    staleTime: 60_000,
+    retry: 1,
+    enabled: isMaliKontrolYetkili && maliKontrolAcik
   })
 
   const s = summaryQuery.data
@@ -252,12 +265,23 @@ export function DashboardShell(): ReactElement {
                           Dosya kasası
                         </Badge>
                         <p className="mt-1 text-ink-muted">
-                          <strong className="text-ink">{s.dosyaKasaOnayBekleyen}</strong> onaysız hareket. İlgili{' '}
-                          <Link to={APP_BASE} className="font-semibold text-primary hover:underline" onClick={() => setOnayAcik(false)}>
-                            müvekkil → dosya detayı
-                          </Link>{' '}
-                          üzerinden onaylayın veya reddedin.
+                          <strong className="text-ink">{s.dosyaKasaOnayBekleyen}</strong> onaysız hareket.
+                          {isMaliKontrolYetkili
+                            ? ' Hangi dosyada olduğunu görmek ve onaylamak için Mali Kontrol’ü açın.'
+                            : ' İlgili müvekkilin dosya detayından onaylayın veya reddedin.'}
                         </p>
+                        {isMaliKontrolYetkili ? (
+                          <button
+                            type="button"
+                            className="mt-1 inline-block text-xs font-semibold text-primary hover:underline"
+                            onClick={() => {
+                              setOnayAcik(false)
+                              setMaliKontrolAcik(true)
+                            }}
+                          >
+                            Mali Kontrol’ü aç
+                          </button>
+                        ) : null}
                       </li>
                       <li className="rounded-lg border border-border bg-surface-muted/50 p-2.5">
                         <Badge variant="default" className="!normal-case">
@@ -282,6 +306,15 @@ export function DashboardShell(): ReactElement {
               </CardBody>
             </Card>
           </div>
+        ) : null}
+
+        {isMaliKontrolYetkili ? (
+          <MaliKontrolMerkeziModal
+            open={maliKontrolAcik}
+            onClose={() => setMaliKontrolAcik(false)}
+            data={maliKontrolQuery.data}
+            loading={maliKontrolQuery.isLoading}
+          />
         ) : null}
 
         <main className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain bg-canvas px-3 py-4 md:px-6 md:py-5">
